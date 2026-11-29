@@ -1,0 +1,49 @@
+sweep:
+  name: "simplex_phase_diagram_v1"
+  base_env_config: "configs/env_mpmfg_base.yaml"
+  base_solver_config: "configs/solver_mp_deepomd.yaml"
+  base_mfc_config: "configs/solver_baselines.yaml"
+  seed: 42
+
+simplex_grid:
+  # Coarse uniform lattice over (p_MM, p_EX, p_DT) with sum = 1.0 and p_k >= min_share
+  step_size: 0.10
+  min_share: 0.05
+
+# High-resolution slices targeting Figure 2 (liquidity cliff) and Figure 3 (EX crowding PoA)
+targeted_points:
+  liquidity_cliff_slice:
+    - { mm: 0.05, ex: 0.10, dt: 0.85 }
+    - { mm: 0.08, ex: 0.12, dt: 0.80 }
+    - { mm: 0.10, ex: 0.15, dt: 0.75 }
+    - { mm: 0.12, ex: 0.18, dt: 0.70 }
+    - { mm: 0.15, ex: 0.15, dt: 0.70 }
+  execution_crowding_slice:
+    - { mm: 0.475, ex: 0.05, dt: 0.475 }
+    - { mm: 0.425, ex: 0.15, dt: 0.425 }
+    - { mm: 0.375, ex: 0.25, dt: 0.375 }
+    - { mm: 0.325, ex: 0.35, dt: 0.325 }
+    - { mm: 0.250, ex: 0.50, dt: 0.250 }
+    - { mm: 0.200, ex: 0.60, dt: 0.200 }
+
+solver_overrides:
+  outer_iterations: 100             # Tighter budget per grid point once warm-started
+  warm_start_from_nearest_point: true
+  audit_final_exploitability: true
+  compute_mfc_social_welfare: true  # Enables exact PoA = W(MFC) / W(MFE) per point
+
+colab_resilience:
+  points_per_session_cap: 6         # Clean exit before Colab GPU timeout
+  skip_completed_points: true
+  checkpoint_dir: "/content/drive/MyDrive/microstructure-mpmfg-rl/checkpoints/simplex_sweep"
+  results_parquet: "/content/drive/MyDrive/microstructure-mpmfg-rl/runs/simplex_sweep_results.parquet"
+
+recorded_metrics:
+  - "mean_bid_ask_spread"
+  - "vol_amplification_ratio"       # sigma_realized / sigma_0
+  - "return_excess_kurtosis"
+  - "mean_abs_ofi"
+  - "total_exploitability"
+  - "mfe_social_welfare"
+  - "mfc_social_welfare"
+  - "price_of_anarchy"

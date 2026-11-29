@@ -1,0 +1,37 @@
+experiment:
+  name: "lq_analytical_benchmark"
+  seed: 42
+  device: "cuda"
+
+simulation:
+  T: 100                  # Discrete time steps
+  dt: 0.01                # Step size (total physical horizon T * dt = 1.0)
+  num_particles_per_pop: 512
+  common_noise_batch_size: 16
+
+market:
+  S0: 100.0               # Initial midprice
+  sigma_0: 0.0            # Zero common noise for deterministic LQ PDE benchmark
+  idiosyncratic_sigma: 0.5
+  permanent_impact_lambda: 0.10
+  nonlinear_depth_impact: false  # Forces constant linear impact lambda
+
+population_shares:
+  mm: 0.0
+  ex: 1.0                 # Single active execution population for exact closed-form check
+  dt: 0.0
+
+populations:
+  ex:
+    q0_mean: 10.0         # Initial inventory to liquidate
+    q0_std: 1.0
+    action_min: -50.0     # Unconstrained box bounds (non-binding at analytical optimum)
+    action_max: 50.0
+    temp_impact_kappa: 0.05
+    running_inv_penalty_phi: 0.02
+    terminal_inv_penalty_psi: 2.0
+
+validation:
+  analytical_ode_grid: 1000
+  max_l2_policy_error_tol: 0.01   # Pass threshold: <= 1% L2 error vs closed-form control
+  max_value_error_tol: 0.01

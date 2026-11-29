@@ -1,0 +1,44 @@
+common:
+  seed: 42
+  device: "cuda"
+  checkpoint_root: "/content/drive/MyDrive/microstructure-mpmfg-rl/checkpoints/baselines"
+  eval_noise_bank: "/content/drive/MyDrive/microstructure-mpmfg-rl/datasets/common_noise_eval_bank/eval_shocks.pt"
+
+homogeneous_mfg:
+  enabled: true
+  outer_iterations: 150
+  damping_eta: 0.20
+  kl_tau_init: 0.50
+  shared_policy_across_types: true  # Collapses heterogeneous agents into single representative law
+  inner_updates_per_outer: 40
+  batch_size: 2048
+  lr: 3.0e-4
+
+independent_marl:
+  enabled: true
+  algorithm: "ippo"                 # Independent PPO without mean-field conditioning
+  agent_counts_to_test: [15, 30, 60]
+  parameter_sharing: false          # Distinct networks per agent (highlights variance explosion)
+  total_env_steps: 500000
+  rollout_steps: 2048
+  ppo_epochs: 10
+  minibatch_size: 256
+  clip_eps: 0.20
+  gae_lambda: 0.95
+  gamma: 0.995
+  entropy_coef: 0.01
+  lr: 3.0e-4
+  hidden_dims: [128, 128]
+
+mp_mfc_social_planner:
+  enabled: true                     # Cooperative upper bound (Carmona et al., 2023) for PoA
+  objective: "weighted_social_welfare"  # Maximize sum_k p_k * J^k(pi, mu(pi))
+  centralized_critic: true          # Critic conditions on full joint mean-field trajectory
+  total_iterations: 200
+  inner_updates_per_iter: 40
+  batch_size: 2048
+  gamma: 0.995
+  lr_actor: 3.0e-4
+  lr_critic: 3.0e-4
+  hidden_dims: [192, 192]
+  eval_welfare_paths: 128

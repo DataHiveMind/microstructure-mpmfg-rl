@@ -1,0 +1,39 @@
+experiment:
+  name: "discrete_lob_finite_n_transfer"
+  seed: 101
+  device: "cpu"                   # Event-driven LOB matching runs on CPU; policy inference batched
+
+paths:
+  eval_noise_bank: "/content/drive/MyDrive/microstructure-mpmfg-rl/datasets/common_noise_eval_bank/eval_shocks.pt"
+  output_dir: "/content/drive/MyDrive/microstructure-mpmfg-rl/artifacts/tables"
+
+transfer_sweep:
+  agent_counts_N: [15, 60, 150, 300]
+  num_episodes_per_N: 64
+  population_shares:
+    mm: 0.35
+    ex: 0.35
+    dt: 0.30
+
+order_book:
+  T: 100
+  dt: 0.01
+  initial_midprice: 100.0
+  tick_size: 0.01
+  lot_size: 1.0
+  initial_depth_levels: 10
+  initial_qty_per_level: 5.0
+  cancel_replace_each_step: true  # MMs refresh quotes every decision step
+  randomize_tie_breaking: true    # Shuffles simultaneous agent orders within a step
+  max_order_age_steps: 5
+
+exogenous_background_flow:
+  enabled: true                   # Prevents empty-book singularities at small N (e.g., N=15)
+  limit_order_rate: 4.0
+  market_order_rate: 2.0
+  spread_offset_ticks_max: 8
+
+metrics:
+  compute_finite_n_exploitability: true
+  br_deviating_agents: 1          # Deviate 1 agent per population while N-1 follow MPMFG policy
+  br_eval_rollouts: 32

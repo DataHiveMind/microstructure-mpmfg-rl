@@ -1,0 +1,56 @@
+solver:
+  name: "common_noise_mp_deepomd"
+  outer_iterations: 150
+  damping:
+    schedule: "constant"          # "constant" | "harmonic" (1 / (m + 1))
+    eta: 0.20                     # Weight on newly induced mean-field flow
+  omd_regularization:
+    kl_tau_init: 0.50             # Initial KL weight toward prior iterate pi_m
+    kl_tau_min: 0.05
+    kl_decay: 0.985
+
+inner_rl:
+  algorithm: "sac"                # "sac" | "ppo"
+  inner_updates_per_outer: 40
+  batch_size: 2048
+  replay_buffer_size: 200000
+  gamma: 0.995
+  tau_target_critic: 0.005
+  lr_actor: 3.0e-4
+  lr_critic: 3.0e-4
+  lr_alpha: 3.0e-4
+  init_entropy_alpha: 0.05
+  auto_tune_entropy: true
+  grad_clip_norm: 1.0
+
+network:
+  mf_encoder:
+    type: "moments"               # "moments" | "deepsets" | "gru"
+    hidden_dim: 64
+    embed_dim: 16
+  actor_hidden_dims: [128, 128]
+  critic_hidden_dims: [128, 128]
+  activation: "silu"
+  layer_norm: true
+
+exploitability_auditor:
+  enabled: true
+  audit_every_n_outer: 10
+  br_algorithm: "sac"
+  br_updates: 1200                # Unconstrained best-response training steps against frozen mu
+  br_lr: 5.0e-4
+  eval_common_noise_paths: 128
+  target_exploitability_tol: 0.02 # Early-stop threshold (2% normalized exploitability)
+  epsilon_denom: 1.0e-3
+
+checkpointing:
+  checkpoint_dir: "/content/drive/MyDrive/microstructure-mpmfg-rl/checkpoints/mpmfg_deepomd"
+  save_every_n_outer: 5
+  keep_last_k: 3
+  atomic_write: true              # Write to .tmp then os.replace() to guard against Colab disconnects
+  auto_resume: true
+
+logging:
+  runs_dir: "/content/drive/MyDrive/microstructure-mpmfg-rl/runs"
+  log_every_n_outer: 1
+  save_parquet_metrics: true
