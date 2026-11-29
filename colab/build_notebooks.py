@@ -56,18 +56,22 @@ def script_to_ipynb_dict(script_text: str, use_gpu: bool = False) -> dict:
     return {"nbformat": 4, "nbformat_minor": 5, "metadata": metadata, "cells": cells}
 
 
+import shutil
+
 def build_all_notebooks(
     src_dir: str | Path = "notebooks",
     mirror_to_drive: bool = True,
     drive_nb_dir: str | Path = DEFAULT_COLAB_NB_DIR,
 ) -> list[Path]:
-    """Compiles notebooks/*.py -> notebooks/*.ipynb and optionally mirrors to Drive."""
+    """Compiles notebooks/*.py -> .ipynb and mirrors all 00-06 .ipynb files to Drive."""
     src_path = Path(src_dir)
     drive_target = Path(drive_nb_dir)
     if mirror_to_drive:
         drive_target.mkdir(parents=True, exist_ok=True)
 
     built: list[Path] = []
+
+    # 1) Compile any # %% Python scripts into .ipynb
     for py_file in sorted(src_path.glob("[0-9][0-9]_*.py")):
         nb_dict = script_to_ipynb_dict(
             py_file.read_text(encoding="utf-8"),
@@ -77,12 +81,21 @@ def build_all_notebooks(
         local_ipynb.write_text(json.dumps(nb_dict, indent=2), encoding="utf-8")
         built.append(local_ipynb)
 
-        if mirror_to_drive and drive_target.parent.exists():
-            drive_ipynb = drive_target / local_ipynb.name
-            drive_ipynb.write_text(json.dumps(nb_dict, indent=2), encoding="utf-8")
+    # 2) Pick up any pre-existing .ipynb files not built from .py
+    seen = {p.name for p in built}
+    for nb_file in sorted(src_path.glob("[0-9][0-9]_*.ipynb")):
+        if nb_file.name not in seen:
+            built.append(nb_file)
+
+    # 3) Mirror all notebooks to Drive
+    if mirror_to_drive and drive_target.parent.exists():
+        for nb_file in built:
+            shutil.copy2(nb_file, drive_target / nb_file.name)
+
+    if not built:
+        print(f"[Warning] No [0-9][0-9]_*.py or .ipynb files found in {src_path.resolve()}")
 
     return built
-
 
 if __name__ == "__main__":
     outputs = build_all_notebooks(mirror_to_drive=True)
